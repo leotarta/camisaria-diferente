@@ -1,0 +1,31 @@
+{
+  "polo": {
+    "label": "Camisa Polo",
+    "categoria": "Polo",
+    "material_default": "100% Algodão Piquet",
+    "views": ["frente", "costas", "manga_esq", "manga_dir"],
+    "view_labels": {
+      "frente":    "Frente",
+      "costas":    "Costas",
+      "manga_esq": "Manga Esq.",
+      "manga_dir": "Manga Dir."
+    },
+    "positions": {
+      "frente": [
+        { "id": "peito_esq",    "label": "Peito Esquerdo",  "x": 63, "y": 34, "max_w": 22 },
+        { "id": "peito_dir",    "label": "Peito Direito",   "x": 37, "y": 34, "max_w": 22 },
+        { "id": "centro_frente","label": "Centro Frente",   "x": 50, "y": 52, "max_w": 40 }
+      ],
+      "costas": [
+        { "id": "centro_costas","label": "Centro Costas",   "x": 50, "y": 52, "max_w": 45 },
+        { "id": "nuca",         "label": "Nuca",            "x": 50, "y": 18, "max_w": 20 }
+      ],
+      "manga_esq": [
+        { "id": "manga_esq",    "label": "Manga Esquerda",  "x": 55, "y": 30, "max_w": 55 }
+      ],
+      "manga_dir": [
+        { "id": "manga_dir",    "label": "Manga Direita",   "x": 45, "y": 30, "max_w": 55 }
+      ]
+    }
+  }
+}

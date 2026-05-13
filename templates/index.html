@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova Proposta — Diferente</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--blk:#111;--gry:#666;--brd:#e2e2e2;--bg:#f7f7f5;--r:8px}
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--blk);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:#fff;border-bottom:1px solid var(--brd);flex-shrink:0}
+.brand{font-size:19px;font-weight:900;letter-spacing:-1px}.brand span{font-weight:300}
+header h2{font-size:11px;font-weight:600;color:var(--gry);letter-spacing:2px;text-transform:uppercase}
+
+/* main split */
+.split{display:flex;flex:1;overflow:hidden}
+
+/* form panel */
+.form-panel{width:360px;flex-shrink:0;overflow-y:auto;padding:28px 28px 40px;background:#fff;border-right:1px solid var(--brd)}
+.sec{margin-bottom:32px}
+.sec-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gry);border-bottom:1px solid var(--brd);padding-bottom:8px;margin-bottom:18px}
+.field{margin-bottom:14px}
+label{display:block;font-size:11px;font-weight:700;margin-bottom:5px;color:var(--blk)}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--brd);border-radius:var(--r);font-size:13px;background:#fff;color:var(--blk);outline:none;transition:border .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--blk)}
+textarea{resize:vertical;min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* sizes */
+.sizes{display:flex;gap:6px;flex-wrap:wrap}
+.sz{padding:5px 12px;border:1px solid var(--brd);border-radius:4px;font-size:12px;cursor:pointer;background:#fff;user-select:none;transition:all .12s}
+.sz.on{background:var(--blk);color:#fff;border-color:var(--blk)}
+
+/* variants */
+.var-list{display:flex;flex-direction:column;gap:8px}
+.var-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--brd);border-radius:var(--r);cursor:pointer;transition:border .12s;background:#fff}
+.var-card.sel{border-color:var(--blk);box-shadow:0 0 0 1px var(--blk)}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.1);flex-shrink:0}
+.var-info{flex:1;min-width:0}
+.var-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.var-hex{font-size:10px;font-family:monospace;color:var(--gry)}
+.var-rm{background:none;border:none;cursor:pointer;font-size:16px;color:var(--gry);padding:0 2px;line-height:1}.var-rm:hover{color:#c00}
+.btn-ghost{display:flex;align-items:center;gap:6px;width:100%;padding:9px 12px;border:1px dashed var(--brd);border-radius:var(--r);background:none;cursor:pointer;font-size:12px;color:var(--gry);margin-top:6px;transition:all .12s}
+.btn-ghost:hover{border-color:var(--blk);color:var(--blk)}
+
+/* upload */
+.upload-zone{border:2px dashed var(--brd);border-radius:var(--r);padding:24px 16px;text-align:center;cursor:pointer;transition:all .15s;background:#fff}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blk);background:var(--bg)}
+.upload-zone .ico{font-size:28px;margin-bottom:6px}
+.upload-zone p{font-size:12px;color:var(--gry);margin-top:4px}
+#logoThumb{display:none;margin-top:12px;text-align:center}
+#logoThumb img{max-height:64px;max-width:100%}
+#uploadMsg{font-size:11px;color:var(--gry);margin-top:6px;text-align:center;min-height:16px}
+
+/* apps list */
+.app-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--brd);border-radius:var(--r);background:#fff;margin-bottom:8px}
+.app-row select{padding:7px 9px;font-size:12px}
+.app-row .field{margin-bottom:0}
+.rm-app{background:none;border:none;cursor:pointer;font-size:16px;color:var(--gry);padding:7px 6px;border-radius:4px;line-height:1}.rm-app:hover{color:#c00}
+
+/* submit */
+.submit{padding-top:20px;border-top:1px solid var(--brd)}
+.btn-primary{width:100%;padding:13px;background:var(--blk);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.8}.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+
+/* preview panel */
+.prev-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.prev-tabs{display:flex;border-bottom:1px solid var(--brd);background:#fff;flex-shrink:0}
+.prev-tab{flex:1;padding:11px 6px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;text-align:center;cursor:pointer;color:var(--gry);border:none;background:none;border-bottom:2px solid transparent;transition:all .12s}
+.prev-tab.on{color:var(--blk);border-bottom-color:var(--blk)}
+
+.prev-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:16px;overflow:hidden;position:relative}
+.zoom-hint{position:absolute;bottom:12px;right:16px;font-size:10px;color:var(--gry);pointer-events:none;opacity:.7}
+
+/* shirt stage (zoom container) */
+.shirt-stage{overflow:hidden;width:min(420px,calc(100% - 32px));aspect-ratio:1;border-radius:6px;cursor:grab;position:relative}
+.shirt-stage:active{cursor:grabbing}
+
+/* shirt canvas (scalable layer) */
+.shirt-canvas{
+  position:relative;
+  width:100%;
+  height:100%;
+  transform-origin:center center;
+  will-change:transform;
+  line-height:0;
+  user-select:none;
+}
+.shirt-canvas img.shirt-base{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;pointer-events:none}
+.logo-layer{position:absolute;inset:0;pointer-events:none}
+.logo-spot{
+  position:absolute;transform:translate(-50%,-50%);
+  cursor:grab;pointer-events:all;
+  transition:outline .1s;
+  outline:2px dashed transparent;
+  border-radius:4px;
+}
+.logo-spot:hover{outline-color:rgba(0,0,0,.35)}
+.logo-spot.dragging{cursor:grabbing;outline-color:var(--blk)}
+.logo-spot img{display:block;max-width:100%;pointer-events:none}
+
+/* size bar */
+.size-bar{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--gry);width:min(420px,calc(100% - 32px))}
+.size-bar input[type=range]{flex:1;accent-color:var(--blk)}
+#activeAppLabel{font-size:11px;color:var(--gry);font-weight:600;text-align:center}
+
+/* color picker modal */
+#cpModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center}
+#cpModal.open{display:flex}
+.cp-box{background:#fff;border-radius:12px;padding:28px;width:290px;box-shadow:0 8px 40px rgba(0,0,0,.2)}
+.cp-box h3{font-size:13px;font-weight:700;margin-bottom:18px}
+.cp-box input[type=color]{width:100%;height:56px;border:none;cursor:pointer;border-radius:var(--r);background:none;padding:0}
+.cp-name{width:100%;margin-top:10px;padding:8px 11px;border:1px solid var(--brd);border-radius:var(--r);font-size:13px}
+.cp-acts{display:flex;gap:8px;margin-top:14px}
+.cp-ok{flex:1;padding:10px;background:var(--blk);color:#fff;border:none;border-radius:var(--r);cursor:pointer;font-weight:700;font-size:13px}
+.cp-cancel{flex:1;padding:10px;background:var(--bg);color:var(--blk);border:none;border-radius:var(--r);cursor:pointer;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">DIFERENTE <span>≠</span></div>
+  <h2>Nova Proposta</h2>
+</header>
+
+<div class="split">
+
+  <!-- ── FORMULÁRIO ── -->
+  <div class="form-panel">
+
+    <div class="sec">
+      <div class="sec-title">1. Cliente</div>
+      <div class="row2">
+        <div class="field"><label>Cliente</label><input id="fCliente" type="text" placeholder="Empresa"></div>
+        <div class="field"><label>Referência</label><input id="fRef" type="text" placeholder="CM-001"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Data</label><input id="fData" type="text" value="{{ today }}"></div>
+        <div class="field"><label>Designer</label><input id="fDesigner" type="text" value="Diferente"></div>
+      </div>
+      <div class="field">
+        <label>Modelo</label>
+        <select id="fModelo">
+          {% for k,p in products.items() %}<option value="{{ k }}">{{ p.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>Tamanhos</label>
+        <div class="sizes">{% for s in ['PP','P','M','G','GG','XG'] %}<div class="sz" data-s="{{ s }}">{{ s }}</div>{% endfor %}</div>
+      </div>
+      <div class="field"><label>Material</label><input id="fMaterial" type="text" value="100% Algodão Piquet"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">2. Cores</div>
+      <div class="var-list" id="varList"></div>
+      <button class="btn-ghost" onclick="openCP(null)"><span>＋</span> Adicionar cor</button>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">3. Logotipo</div>
+      <div class="upload-zone" id="uploadZone"
+           onclick="document.getElementById('fileIn').click()"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="onDrop(event)">
+        <div class="ico">⬆</div>
+        <strong style="font-size:13px">Clique ou arraste o logo</strong>
+        <p>PNG com fundo transparente recomendado</p>
+      </div>
+      <input type="file" id="fileIn" accept="image/*" style="display:none" onchange="doUpload(this.files[0])">
+      <div id="logoThumb"><img id="logoImg" src="" alt="logo"></div>
+      <div id="uploadMsg"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">4. Aplicações</div>
+      <div id="appList"></div>
+      <button class="btn-ghost" onclick="addApp()"><span>＋</span> Adicionar posição</button>
+      <div style="margin-top:10px;font-size:11px;color:var(--gry)">💡 Arraste o logo no preview para posicionar</div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">5. Observações</div>
+      <textarea id="fObs" placeholder="Ex: Gola com ribana, bainha 3cm…"></textarea>
+    </div>
+
+    <div class="submit">
+      <button class="btn-primary" id="btnGerar" onclick="gerar()">Gerar Proposta →</button>
+    </div>
+  </div>
+
+  <!-- ── PREVIEW ── -->
+  <div class="prev-panel">
+    <div class="prev-tabs" id="prevTabs"></div>
+    <div class="prev-area">
+      <div class="shirt-stage" id="shirtStage">
+        <div class="shirt-canvas" id="shirtCanvas">
+          <img class="shirt-base" id="shirtBase" src="/shirts/polo_frente.png" alt="">
+          <div class="logo-layer" id="logoLayer"></div>
+        </div>
+      </div>
+      <div class="zoom-hint">scroll para zoom · duplo-clique para resetar</div>
+      <div class="size-bar" id="sizeBar" style="display:none">
+        <span>Tamanho</span>
+        <input type="range" id="sizeSlider" min="8" max="60" value="20" oninput="onSizeChange(this.value)">
+        <span id="sizeVal">20%</span>
+      </div>
+      <div id="activeAppLabel"></div>
+    </div>
+  </div>
+</div>
+
+<!-- COLOR PICKER MODAL -->
+<div id="cpModal">
+  <div class="cp-box">
+    <h3>Escolher cor</h3>
+    <input type="color" id="cpColor" value="#3B6E9E">
+    <input type="text" class="cp-name" id="cpName" placeholder="Nome da cor (ex: Azul Marinho)">
+    <div class="cp-acts">
+      <button class="cp-cancel" onclick="closeCP()">Cancelar</button>
+      <button class="cp-ok" onclick="confirmCP()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRODUCTS = {{ products | tojson }};
+
+const state = {
+  variants:[],        // [{color,name}]
+  activeVar:0,
+  logoFile:null,
+  logoPreview:null,
+  apps:[],            // [{view,type,x,y,size}]
+  activeApp:null,     // index do app sendo arrastado/editado
+  activeView:'frente',
+};
+
+// defaults por vista
+const DEFAULTS = {frente:{x:63,y:33},costas:{x:50,y:50},manga_esq:{x:55,y:30},manga_dir:{x:45,y:30}};
+
+let cpEditIdx = null;
+let drag = null; // estado do drag
+
+// ── init ──────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildTabs();
+  addApp(); // começa com uma aplicação
+  addVariant('#3B6E9E','Azul Marinho');
+  setupDrag();
+});
+
+// ── variantes ─────────────────────────────────────────────────────────────────
+function addVariant(color,name){
+  state.variants.push({color,name});
+  state.activeVar = state.variants.length-1;
+  renderVars(); updatePreview();
+}
+function renderVars(){
+  const el = document.getElementById('varList'); el.innerHTML='';
+  state.variants.forEach((v,i)=>{
+    const c = document.createElement('div');
+    c.className='var-card'+(i===state.activeVar?' sel':'');
+    c.innerHTML=`<div class="dot" style="background:${v.color}"></div>
+      <div class="var-info"><div class="var-name">${v.name}</div><div class="var-hex">${v.color.toUpperCase()}</div></div>
+      <button class="var-rm" onclick="rmVar(${i},event)" title="Remover">×</button>`;
+    c.addEventListener('click',()=>{state.activeVar=i;renderVars();updatePreview()});
+    el.appendChild(c);
+  });
+}
+function rmVar(i,e){
+  e.stopPropagation();
+  state.variants.splice(i,1);
+  if(state.activeVar>=state.variants.length) state.activeVar=Math.max(0,state.variants.length-1);
+  renderVars(); updatePreview();
+}
+
+// ── color picker ──────────────────────────────────────────────────────────────
+function openCP(idx){
+  cpEditIdx=idx;
+  document.getElementById('cpColor').value = idx!==null ? state.variants[idx].color : '#888888';
+  document.getElementById('cpName').value  = idx!==null ? state.variants[idx].name  : '';
+  document.getElementById('cpModal').classList.add('open');
+}
+function closeCP(){ document.getElementById('cpModal').classList.remove('open'); }
+function confirmCP(){
+  const color=document.getElementById('cpColor').value;
+  const name=document.getElementById('cpName').value||color;
+  if(cpEditIdx!==null){ state.variants[cpEditIdx]={color,name}; }
+  else { addVariant(color,name); return; }
+  renderVars(); updatePreview(); closeCP();
+}
+
+// ── upload ─────────────────────────────────────────────────────────────────────
+function onDrop(e){
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  if(e.dataTransfer.files[0]) doUpload(e.dataTransfer.files[0]);
+}
+async function doUpload(file){
+  if(!file) return;
+  document.getElementById('uploadMsg').textContent='Enviando…';
+  const fd=new FormData(); fd.append('logo',file);
+  try{
+    const res=await fetch('/api/upload-logo',{method:'POST',body:fd});
+    const data=await res.json();
+    if(data.error){document.getElementById('uploadMsg').textContent=data.error;return;}
+    state.logoFile=data.filename; state.logoPreview=data.preview;
+    document.getElementById('logoThumb').style.display='block';
+    document.getElementById('logoImg').src=data.preview;
+    document.getElementById('uploadMsg').textContent='✓ '+data.msg;
+    updatePreview();
+  }catch(err){document.getElementById('uploadMsg').textContent='Erro: '+err.message;}
+}
+
+// ── aplicações ─────────────────────────────────────────────────────────────────
+function addApp(){
+  const modelo=document.getElementById('fModelo').value||'polo';
+  const p=PRODUCTS[modelo];
+  const view=p.views[0];
+  const def=DEFAULTS[view]||{x:50,y:50};
+  state.apps.push({view,type:'dtf',x:def.x,y:def.y,size:20});
+  state.activeApp=state.apps.length-1;
+  state.activeView=view;
+  renderApps(); buildTabs(); updatePreview(); showSizeBar();
+}
+function rmApp(i){
+  state.apps.splice(i,1);
+  state.activeApp=state.apps.length>0?state.apps.length-1:null;
+  renderApps(); updatePreview(); showSizeBar();
+}
+function renderApps(){
+  const modelo=document.getElementById('fModelo').value||'polo';
+  const p=PRODUCTS[modelo];
+  const el=document.getElementById('appList'); el.innerHTML='';
+  state.apps.forEach((app,i)=>{
+    const row=document.createElement('div'); row.className='app-row';
+    const viewSel=mkSel(p.views.map(v=>({v,l:p.view_labels[v]})),app.view,v=>{
+      state.apps[i].view=v;
+      const d=DEFAULTS[v]||{x:50,y:50};
+      state.apps[i].x=d.x; state.apps[i].y=d.y;
+      if(state.activeApp===i){state.activeView=v;buildTabs();}
+      renderApps(); updatePreview();
+    });
+    const typeSel=mkSel([['dtf','DTF'],['silk','Silk'],['bordado','Bordado']].map(([v,l])=>({v,l})),app.type,v=>{state.apps[i].type=v;updatePreview()});
+    const rm=document.createElement('button'); rm.className='rm-app'; rm.innerHTML='×'; rm.onclick=()=>rmApp(i);
+    const wView=mkField('Vista',viewSel); const wType=mkField('Tipo',typeSel);
+    row.appendChild(wView); row.appendChild(wType); row.appendChild(rm);
+    row.addEventListener('click',()=>{ state.activeApp=i; state.activeView=app.view; buildTabs(); updatePreview(); showSizeBar(); });
+    if(i===state.activeApp) row.style.borderColor='var(--blk)';
+    el.appendChild(row);
+  });
+}
+function mkSel(opts,current,onChange){
+  const s=document.createElement('select');
+  opts.forEach(({v,l})=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; if(v===current)o.selected=true; s.appendChild(o); });
+  s.onchange=e=>{e.stopPropagation();onChange(e.target.value)};
+  return s;
+}
+function mkField(label,input){
+  const w=document.createElement('div'); w.className='field';
+  const lbl=document.createElement('label'); lbl.textContent=label;
+  w.appendChild(lbl); w.appendChild(input); return w;
+}
+function showSizeBar(){
+  const bar=document.getElementById('sizeBar');
+  bar.style.display=state.activeApp!==null?'flex':'none';
+  if(state.activeApp!==null){
+    const sz=state.apps[state.activeApp]?.size||20;
+    document.getElementById('sizeSlider').value=sz;
+    document.getElementById('sizeVal').textContent=sz+'%';
+  }
+}
+function onSizeChange(v){
+  document.getElementById('sizeVal').textContent=v+'%';
+  if(state.activeApp!==null){ state.apps[state.activeApp].size=parseInt(v); updatePreview(); }
+}
+
+// ── tabs ──────────────────────────────────────────────────────────────────────
+function buildTabs(){
+  const modelo=document.getElementById('fModelo').value||'polo';
+  const p=PRODUCTS[modelo];
+  const el=document.getElementById('prevTabs'); el.innerHTML='';
+  p.views.forEach(v=>{
+    const b=document.createElement('button');
+    b.className='prev-tab'+(v===state.activeView?' on':'');
+    b.textContent=p.view_labels[v];
+    b.onclick=()=>{state.activeView=v;buildTabs();updatePreview()};
+    el.appendChild(b);
+  });
+}
+
+// ── drag ──────────────────────────────────────────────────────────────────────
+function setupDrag(){
+  const canvas=document.getElementById('shirtCanvas');
+  document.addEventListener('mousemove',e=>{
+    if(!drag) return;
+    const rect=canvas.getBoundingClientRect();
+    const dx=((e.clientX-drag.mx)/rect.width)*100;
+    const dy=((e.clientY-drag.my)/rect.height)*100;
+    const nx=Math.max(5,Math.min(95,drag.sx+dx));
+    const ny=Math.max(5,Math.min(95,drag.sy+dy));
+    state.apps[drag.idx].x=nx; state.apps[drag.idx].y=ny;
+    updatePreview();
+  });
+  document.addEventListener('mouseup',()=>{
+    if(drag){drag.el.classList.remove('dragging');drag=null;}
+  });
+}
+
+// ── preview ───────────────────────────────────────────────────────────────────
+function updatePreview(){
+  const modelo=document.getElementById('fModelo').value||'polo';
+  const v=state.activeView;
+  const variant=state.variants[state.activeVar];
+  const canvas=document.getElementById('shirtCanvas');
+  const layer=document.getElementById('logoLayer');
+
+  document.getElementById('shirtBase').src=`/shirts/${modelo}_${v}.png`;
+  canvas.style.background=variant?variant.color:'#888';
+
+  // active app label
+  const activeApp=state.activeApp!==null?state.apps[state.activeApp]:null;
+  document.getElementById('activeAppLabel').textContent=
+    activeApp?`Arrastando: ${document.getElementById('fModelo').options[document.getElementById('fModelo').selectedIndex].text} · ${PRODUCTS[modelo].view_labels[activeApp.view]}`:'';
+
+  layer.innerHTML='';
+  if(!state.logoPreview) return;
+
+  state.apps.forEach((app,i)=>{
+    if(app.view!==v) return;
+    const spot=document.createElement('div');
+    spot.className='logo-spot'+(i===state.activeApp?' ':' ');
+    spot.dataset.idx=i;
+    spot.style.left=app.x+'%';
+    spot.style.top=app.y+'%';
+    spot.style.width=app.size+'%';
+
+    const img=document.createElement('img');
+    img.src=state.logoPreview;
+    if(app.type==='silk') img.style.filter='saturate(.65) contrast(1.1)';
+    if(app.type==='bordado') img.style.filter='contrast(1.25) saturate(.75)';
+
+    spot.appendChild(img);
+
+    // drag handler
+    spot.addEventListener('mousedown',e=>{
+      e.stopPropagation();
+      drag={idx:i,mx:e.clientX,my:e.clientY,sx:app.x,sy:app.y,el:spot};
+      spot.classList.add('dragging');
+      state.activeApp=i;
+      renderApps(); showSizeBar();
+    });
+
+    layer.appendChild(spot);
+  });
+}
+
+// ── tamanhos ──────────────────────────────────────────────────────────────────
+document.addEventListener('click',e=>{ if(e.target.classList.contains('sz')) e.target.classList.toggle('on'); });
+
+// ── gerar ─────────────────────────────────────────────────────────────────────
+async function gerar(){
+  const cliente=document.getElementById('fCliente').value.trim();
+  if(!cliente){alert('Preencha o nome do cliente.');return;}
+  if(!state.variants.length){alert('Adicione ao menos uma cor.');return;}
+  if(!state.logoFile){alert('Faça upload do logotipo.');return;}
+
+  const tamanhos=[...document.querySelectorAll('.sz.on')].map(b=>b.dataset.s);
+  const payload={
+    cliente, referencia:document.getElementById('fRef').value,
+    data:document.getElementById('fData').value, designer:document.getElementById('fDesigner').value,
+    modelo:document.getElementById('fModelo').value, material:document.getElementById('fMaterial').value,
+    tamanhos, observacoes:document.getElementById('fObs').value,
+    logo:state.logoFile, variants:state.variants, apps:state.apps,
+  };
+  const btn=document.getElementById('btnGerar');
+  btn.disabled=true; btn.textContent='Gerando…';
+  try{
+    const res=await fetch('/api/gerar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await res.json();
+    window.open(d.url,'_blank');
+  }catch(err){alert('Erro: '+err.message);}
+  finally{btn.disabled=false;btn.textContent='Gerar Proposta →';}
+}
+
+document.getElementById('fModelo').addEventListener('change',()=>{buildTabs();renderApps();updatePreview()});
+
+// ── zoom + pan on shirt stage ─────────────────────────────────────────────────
+(function(){
+  const stage = document.getElementById('shirtStage');
+  const canvas = document.getElementById('shirtCanvas');
+  let zoom=1, panX=0, panY=0;
+  let panDrag=null;
+
+  function applyTransform(){
+    canvas.style.transform=`scale(${zoom}) translate(${panX}px,${panY}px)`;
+  }
+
+  stage.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const delta=e.deltaY>0?-0.12:0.12;
+    zoom=Math.max(1,Math.min(4,zoom+delta));
+    if(zoom===1){panX=0;panY=0;}
+    applyTransform();
+  },{passive:false});
+
+  stage.addEventListener('dblclick',()=>{
+    zoom=1;panX=0;panY=0;applyTransform();
+  });
+
+  stage.addEventListener('mousedown',e=>{
+    // only pan if zoom>1 and not on a logo spot
+    if(zoom<=1 || e.target.closest('.logo-spot')) return;
+    panDrag={mx:e.clientX,my:e.clientY,px:panX,py:panY};
+    stage.style.cursor='grabbing';
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!panDrag) return;
+    panX=panDrag.px+(e.clientX-panDrag.mx)/zoom;
+    panY=panDrag.py+(e.clientY-panDrag.my)/zoom;
+    applyTransform();
+  });
+  document.addEventListener('mouseup',()=>{
+    if(panDrag){panDrag=null;stage.style.cursor=zoom>1?'grab':'default';}
+  });
+
+  // touch pinch zoom
+  let t0=null;
+  stage.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      t0={dist:Math.hypot(e.touches[1].clientX-e.touches[0].clientX,e.touches[1].clientY-e.touches[0].clientY),zoom};
+    }
+  },{passive:true});
+  stage.addEventListener('touchmove',e=>{
+    if(e.touches.length===2&&t0){
+      e.preventDefault();
+      const d=Math.hypot(e.touches[1].clientX-e.touches[0].clientX,e.touches[1].clientY-e.touches[0].clientY);
+      zoom=Math.max(1,Math.min(4,t0.zoom*(d/t0.dist)));
+      if(zoom===1){panX=0;panY=0;}
+      applyTransform();
+    }
+  },{passive:false});
+  stage.addEventListener('touchend',()=>{ t0=null; });
+})();
+</script>
+</body>
+</html>

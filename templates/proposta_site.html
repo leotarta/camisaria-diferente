@@ -142,7 +142,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .photo-grid{
   display:grid;
   grid-template-columns:1.6fr 1fr 1fr;
-  grid-template-rows:auto auto;
+  grid-template-rows:320px 320px;
   gap:14px;max-width:1100px;margin:0 auto;
 }
 .photo-card{
@@ -517,8 +517,13 @@ function setVariant(vi) {
 const stage = document.getElementById('stage');
 
 stage.addEventListener('wheel', e => {
+  const delta = e.deltaY < 0 ? .15 : -.15;
+  const newZoom = Math.max(1, Math.min(4, zoom + delta));
+  // se está em zoom=1 e tentando diminuir mais, deixa a página rolar
+  if (newZoom === zoom && zoom === 1) return;
   e.preventDefault();
-  zoom = Math.max(.6, Math.min(4, zoom + (e.deltaY < 0 ? .15 : -.15)));
+  zoom = newZoom;
+  if (zoom === 1) { panX = 0; panY = 0; }
   applyTransform();
 }, {passive:false});
 
@@ -532,9 +537,14 @@ document.addEventListener('mousemove', e => {
   if (!isPan) return;
   panX += (e.clientX - lastPX); panY += (e.clientY - lastPY);
   lastPX = e.clientX; lastPY = e.clientY;
+  // limita o pan para a imagem não sair da tela
+  const stageW = stage.offsetWidth;
+  const maxPan = (stageW * (zoom - 1)) / 2;
+  panX = Math.max(-maxPan, Math.min(maxPan, panX));
+  panY = Math.max(-maxPan, Math.min(maxPan, panY));
   applyTransform();
 });
-document.addEventListener('mouseup', () => { isPan=false; stage.style.cursor=''; });
+document.addEventListener('mouseup', () => { isPan=false; stage.style.cursor=zoom>1?'grab':''; });
 stage.addEventListener('dblclick', resetZoom);
 
 // touch zoom (pinch)
@@ -545,18 +555,21 @@ stage.addEventListener('touchstart', e => {
 stage.addEventListener('touchmove', e => {
   if (e.touches.length !== 2) return;
   const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-  zoom = Math.max(.6, Math.min(4, zoom * (d / lastTouchDist)));
+  zoom = Math.max(1, Math.min(4, zoom * (d / lastTouchDist)));
   lastTouchDist = d;
+  if (zoom === 1) { panX = 0; panY = 0; }
   applyTransform();
 }, {passive:true});
 
 function applyTransform() {
   stage.style.transform = `scale(${zoom}) translate(${panX/zoom}px,${panY/zoom}px)`;
   stage.style.transformOrigin = '50% 50%';
+  stage.style.cursor = zoom > 1 ? 'grab' : '';
 }
 function resetZoom() {
   zoom=1; panX=0; panY=0;
   stage.style.transform = '';
+  stage.style.cursor = '';
 }
 
 // keyboard

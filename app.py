@@ -13,6 +13,19 @@ os.makedirs(PROPOSAL_DIR, exist_ok=True)
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024
 
+AI_PHOTOS_COUNT = 1  # aumentar para 5 depois de validar
+
+# carrega .env e confirma a chave no startup
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(BASE, '.env'))
+except ImportError:
+    pass
+_key = os.getenv('OPENAI_API_KEY', '')
+print(f'[startup] OPENAI_API_KEY: {"ok (" + _key[:12] + "...)" if _key else "NAO ENCONTRADA"}')
+_gkey = os.getenv('GOOGLE_API_KEY', '')
+print(f'[startup] GOOGLE_API_KEY: {"ok (" + _gkey[:12] + "...)" if _gkey else "NAO ENCONTRADA — verifique o .env"}')
+
 # load .env if present
 try:
     from dotenv import load_dotenv
@@ -109,43 +122,130 @@ def describe_logo(logo_filename: str) -> str:
         return 'company logo with branding elements'
 
 
-def generate_ai_photos(app_type: str, color_name: str, logo_desc: str, n=5) -> list:
-    key = os.getenv('OPENAI_API_KEY', '')
-    if not key:
+def generate_ai_photos(shirt_composite, logo_path: str, app_type: str, color_name: str, logo_desc: str = '', n=1) -> list:
+    """
+    Gemini recebe:
+      IMAGE 1 — composite Pillow (camisa colorida + logo já posicionado)
+      IMAGE 2 — logo original do upload
+    Tarefa: tornar IMAGE 1 fotorrealista preservando logo idêntico ao IMAGE 2.
+    """
+    gkey = os.getenv('GOOGLE_API_KEY', '')
+    if not gkey or shirt_composite is None:
+        print('[AI photos] Google key nao encontrada ou sem imagem base')
+        return []
+    if not logo_path or not os.path.exists(logo_path):
+        print('[AI photos] logo nao encontrado')
         return []
 
-    type_map = {
-        'dtf':    'DTF (Direct-to-Film) heat transfer print',
-        'silk':   'silk screen print',
-        'bordado':'machine embroidery',
+    print(f'[AI photos] gerando {n} foto(s) — Gemini fotorrealismo sobre composite')
+
+    tech_map = {
+        'dtf': {
+            'name': 'DTF (Direct-to-Film) heat transfer print',
+            'look': (
+                'The logo surface is smooth and slightly raised from the fabric, '
+                'with vivid full-color ink that sits on top of the weave. '
+                'Colors are bold and exact. Edges are crisp with a very slight glossy finish. '
+                'Fabric texture is visible around the print but not through it.'
+            ),
+        },
+        'silk': {
+            'name': 'silk screen print',
+            'look': (
+                'The logo is flat ink directly on the fabric. '
+                'The piquet weave texture is subtly visible through the ink. '
+                'Ink edges are slightly soft. Colors are solid and opaque. '
+                'The print feels like part of the fabric surface.'
+            ),
+        },
+        'bordado': {
+            'name': 'machine embroidery',
+            'look': (
+                'The logo is stitched with raised thread — 3D textile relief clearly visible. '
+                'Individual thread rows and stitching direction catch the light differently. '
+                'Thread sheen contrasts with the matte fabric. '
+                'Edges have a slight underlay padding giving the logo volume and depth.'
+            ),
+        },
     }
-    td = type_map.get(app_type, 'print application')
+    tech = tech_map.get(app_type, {'name': 'print', 'look': 'applied on fabric surface'})
+    logo_hint = f'\nLogo description: {logo_desc}.' if logo_desc else ''
 
-    prompts = [
-        f'Extreme macro photography of a {td} on a {color_name} polo shirt. {logo_desc}. Fabric weave texture visible, studio lighting, commercial product photo, shallow depth of field.',
-        f'Close-up detail shot of {td} branding on {color_name} polo shirt fabric. {logo_desc}. High detail, photorealistic, white studio background.',
-        f'Macro product photography of {color_name} polo shirt chest area with {td} logo. {logo_desc}. Shallow depth of field, professional studio lighting.',
-        f'Ultra-close macro of {td} application texture on {color_name} polo fabric. Shows {td.split()[0]} technique detail. {logo_desc}. Commercial quality.',
-        f'Editorial flat lay photo of {color_name} polo shirt with {td} branding on white surface. {logo_desc}. Clean, minimalist, fashion photography.',
-    ]
+    prompt = (
+        f'You are a professional advertising photographer.\n\n'
+        f'You have two reference images:\n'
+        f'- IMAGE 1: a flat digital mockup of a {color_name} polo shirt with the client logo already composited in position.\n'
+        f'- IMAGE 2: the original company logo shown on a dark background so its true colors are visible.{logo_hint}\n\n'
 
-    import openai
-    client = openai.OpenAI(api_key=key)
+        f'## YOUR TASK\n'
+        f'Transform IMAGE 1 into a high-end advertising product photograph. '
+        f'The result should look like it was shot in a professional studio — not a digital render.\n\n'
+
+        f'## CAMERA & LIGHTING\n'
+        f'- Lens: 50mm equivalent, f/2.8 aperture — shallow depth of field\n'
+        f'- Angle: diagonal overhead close-up, camera tilted ~45° from above, aimed at the chest/logo area\n'
+        f'- Focus point: the logo — razor sharp, with the shirt fabric falling slightly soft toward edges\n'
+        f'- Lighting: soft box key light from upper left, subtle fill from right, no harsh shadows\n'
+        f'- Background: clean white, slightly blown out\n\n'
+
+        f'## SHIRT\n'
+        f'- Color: {color_name}\n'
+        f'- Fabric: piquet polo weave — show realistic cotton texture, natural micro-creases and drape\n'
+        f'- The shirt collar and button placket should be partially visible for context\n\n'
+
+        f'## LOGO APPLICATION\n'
+        f'- Technique: {tech["name"]}\n'
+        f'- Visual quality: {tech["look"]}\n'
+        f'- Position: keep EXACTLY as shown in IMAGE 1 — do not move or rescale the logo\n'
+        f'- The logo must be reproduced PIXEL-PERFECT from IMAGE 2: same colors, same typography, same proportions, same shapes\n\n'
+
+        f'## CRITICAL CONSTRAINTS\n'
+        f'1. The logo is COMPLETE as shown in IMAGE 2 — it has NO additional icons, symbols, monograms, or graphic elements above, below, or beside it. Do not add any.\n'
+        f'2. Reproduce IMAGE 2 with absolute fidelity: exact colors (including white elements that appear white on the dark background), exact typography, exact proportions, exact shapes — nothing added, nothing removed, nothing altered.\n'
+        f'3. There is ONE logo on the shirt, positioned exactly as in IMAGE 1. Do not place any second logo, symbol, or decorative mark anywhere else on the shirt.\n'
+        f'4. The logo must look physically integrated with {tech["name"]} texture — not a flat digital paste, not floating.\n'
+        f'5. Final image: portrait orientation preferred, magazine/catalog quality, suitable for a commercial proposal.'
+    )
+
+    from google import genai as gai
+    from google.genai import types as gtypes
+    gclient = gai.Client(api_key=gkey)
+
+    buf = io.BytesIO()
+    shirt_composite.convert('RGB').save(buf, format='PNG')
+    composite_bytes = buf.getvalue()
+
+    # Coloca o logo em fundo escuro para que elementos brancos/claros fiquem visíveis ao Gemini
+    logo_orig = Image.open(logo_path).convert('RGBA')
+    logo_bg = Image.new('RGBA', logo_orig.size, (30, 30, 30, 255))
+    logo_bg.paste(logo_orig, (0, 0), logo_orig)
+    logo_buf = io.BytesIO()
+    logo_bg.convert('RGB').save(logo_buf, format='PNG')
+    logo_bytes = logo_buf.getvalue()
+
     photos = []
-    for i, prompt in enumerate(prompts[:n]):
+    for i in range(n):
         try:
-            resp = client.images.generate(
-                model='dall-e-3',
-                prompt=prompt,
-                size='1024x1024',
-                response_format='b64_json',
-                quality='standard',
-                n=1,
+            resp = gclient.models.generate_content(
+                model='gemini-3.1-flash-image-preview',
+                contents=[
+                    gtypes.Part.from_bytes(data=composite_bytes, mime_type='image/png'),
+                    gtypes.Part.from_bytes(data=logo_bytes,      mime_type='image/png'),
+                    prompt,
+                ],
+                config=gtypes.GenerateContentConfig(response_modalities=['IMAGE', 'TEXT'])
             )
-            photos.append(resp.data[0].b64_json)
-            print(f'[AI photo {i+1}/{n}] ok')
+            for part in resp.candidates[0].content.parts:
+                if hasattr(part, 'inline_data') and part.inline_data:
+                    img = Image.open(io.BytesIO(part.inline_data.data)).convert('RGB')
+                    photos.append(img_to_b64(img, 'JPEG', 92))
+                    print(f'[AI photo {i+1}/{n}] ok')
+                    break
+            else:
+                print(f'[AI photo {i+1}/{n}] gemini nao retornou imagem')
         except Exception as e:
-            print(f'[AI photo {i+1}] failed: {e}')
+            print(f'[AI photo {i+1}/{n}] failed: {e}')
+
     return photos
 
 
@@ -201,13 +301,24 @@ def gerar():
                 print(f'[composite {view} v{vi}] {e}')
                 composited[str(vi)][view] = ''
 
-    # 2 ── AI photos (for first variant / first app)
-    ai_photos  = []
-    logo_desc  = describe_logo(data['logo'])
+    # 2 ── AI photos: Gemini recebe composite (camisa+logo) + logo original → fotorrealismo
     first_app  = data['apps'][0] if data.get('apps') else {}
     app_type   = first_app.get('type', 'dtf')
+    app_view   = first_app.get('view', views[0])
     color_name = data['variants'][0]['name'] if data.get('variants') else 'azul'
-    ai_photos  = generate_ai_photos(app_type, color_name, logo_desc)
+    logo_desc  = describe_logo(data['logo'])
+
+    try:
+        # composite COM logo — serve de referência visual de posição para o Gemini
+        shirt_composite = composite_view(modelo, app_view, data['variants'][0]['color'],
+                                         data['logo'], data.get('apps', []))
+    except Exception as e:
+        print(f'[shirt_composite] {e}')
+        shirt_composite = None
+
+    logo_path = os.path.join(UPLOAD_DIR, data['logo'])
+    ai_photos = generate_ai_photos(shirt_composite, logo_path, app_type, color_name,
+                                   logo_desc=logo_desc, n=AI_PHOTOS_COUNT)
 
     # 3 ── render self-contained HTML
     html = render_template(
